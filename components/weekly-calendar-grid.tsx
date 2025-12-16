@@ -1,7 +1,6 @@
 "use client"
 
 import type { Course } from "@/components/schedule-planner"
-import { cn } from "@/lib/utils"
 
 type WeeklyCalendarGridProps = {
   courses: Course[]
@@ -9,7 +8,17 @@ type WeeklyCalendarGridProps = {
   onDeleteCourse: (courseId: string) => void
 }
 
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+const DAY_SHORT_MAP: Record<string, string> = {
+  Mon: "Monday",
+  Tues: "Tuesday",
+  Wed: "Wednesday",
+  Thurs: "Thursday",
+  Fri: "Friday",
+  Sat: "Saturday",
+  Sun: "Sunday",
+}
+
 const TIME_SLOTS = [
   "11:00AM",
   "11:30AM",
@@ -28,20 +37,6 @@ const TIME_SLOTS = [
   "6:00PM",
 ]
 
-const getColorClass = (color: string) => {
-  const colors: Record<string, string> = {
-    blue: "bg-blue-400/40 border-blue-600 text-blue-950",
-    green: "bg-green-400/40 border-green-600 text-green-950",
-    red: "bg-red-400/50 border-red-600 text-red-950",
-    yellow: "bg-yellow-400/50 border-yellow-600 text-yellow-950",
-    purple: "bg-purple-400/40 border-purple-600 text-purple-950",
-    pink: "bg-pink-400/40 border-pink-600 text-pink-950",
-    cyan: "bg-cyan-400/40 border-cyan-600 text-cyan-950",
-    olive: "bg-lime-400/40 border-lime-700 text-lime-950",
-  }
-  return colors[color] || colors.blue
-}
-
 const timeToMinutes = (time: string) => {
   const [hours, minutes] = time.split(":")
   return Number.parseInt(hours) * 60 + Number.parseInt(minutes)
@@ -56,38 +51,61 @@ const timeSlotToMinutes = (slot: string) => {
   return hour * 60 + Number.parseInt(minutes)
 }
 
+const formatTime = (time: string) => {
+  const [hours, minutes] = time.split(":")
+  const hour = Number.parseInt(hours)
+  const period = hour >= 12 ? "PM" : "AM"
+  const displayHour = hour > 12 ? hour - 12 : hour === 0 ? 12 : hour
+  return `${displayHour}:${minutes}${period}`
+}
+
 export function WeeklyCalendarGrid({ courses, onEditCourse, onDeleteCourse }: WeeklyCalendarGridProps) {
   console.log("[v0] Rendering calendar with courses:", courses)
 
   const getCoursesForCell = (day: string, timeSlot: string) => {
     const slotMinutes = timeSlotToMinutes(timeSlot)
+    const cellCourses: Array<{ course: Course; meetingTime: any }> = []
 
-    return courses.filter((course) => {
-      if (course.day_of_week !== day) return false
+    courses.forEach((course) => {
+      if (!course.meeting_times || course.meeting_times.length === 0) {
+        console.log("[v0] Course has no meeting times:", course)
+        return
+      }
 
-      const startMinutes = timeToMinutes(course.start_time)
-      const endMinutes = timeToMinutes(course.end_time)
+      course.meeting_times.forEach((meetingTime) => {
+        // Check if this meeting time includes the current day
+        const hasDay = meetingTime.days.some((d) => DAY_SHORT_MAP[d] === day)
 
-      return startMinutes <= slotMinutes && slotMinutes < endMinutes
+        if (!hasDay) return
+
+        const startMinutes = timeToMinutes(meetingTime.start_time)
+        const endMinutes = timeToMinutes(meetingTime.end_time)
+
+        if (startMinutes <= slotMinutes && slotMinutes < endMinutes) {
+          cellCourses.push({ course, meetingTime })
+        }
+      })
     })
+
+    return cellCourses
   }
 
-  const isFirstSlotOfCourse = (course: Course, timeSlot: string) => {
+  const isFirstSlotOfCourse = (meetingTime: any, timeSlot: string) => {
     const slotMinutes = timeSlotToMinutes(timeSlot)
-    const startMinutes = timeToMinutes(course.start_time)
+    const startMinutes = timeToMinutes(meetingTime.start_time)
     return slotMinutes === startMinutes
   }
 
-  const getCourseSpan = (course: Course) => {
-    const startMinutes = timeToMinutes(course.start_time)
-    const endMinutes = timeToMinutes(course.end_time)
+  const getCourseSpan = (meetingTime: any) => {
+    const startMinutes = timeToMinutes(meetingTime.start_time)
+    const endMinutes = timeToMinutes(meetingTime.end_time)
     const durationMinutes = endMinutes - startMinutes
     return Math.ceil(durationMinutes / 30) // Each slot is 30 minutes
   }
 
   return (
     <div className="border border-border bg-card rounded-lg overflow-hidden">
-      <div className="grid grid-cols-7 border-b border-border">
+      <div className="grid grid-cols-8 border-b border-border">
         <div className="border-r border-border p-3 bg-muted font-semibold"></div>
         {DAYS.map((day) => (
           <div key={day} className="border-r border-border last:border-r-0 p-3 bg-muted font-semibold text-center">
@@ -97,33 +115,32 @@ export function WeeklyCalendarGrid({ courses, onEditCourse, onDeleteCourse }: We
       </div>
 
       {TIME_SLOTS.map((timeSlot) => (
-        <div key={timeSlot} className="grid grid-cols-7 border-b border-border last:border-b-0 min-h-16">
+        <div key={timeSlot} className="grid grid-cols-8 border-b border-border last:border-b-0 min-h-16">
           <div className="border-r border-border p-3 bg-muted/50 font-medium text-sm">{timeSlot}</div>
           {DAYS.map((day) => {
             const cellCourses = getCoursesForCell(day, timeSlot)
-            const firstCourse = cellCourses.find((c) => isFirstSlotOfCourse(c, timeSlot))
+            const firstCourseData = cellCourses.find((data) => isFirstSlotOfCourse(data.meetingTime, timeSlot))
 
             return (
               <div key={`${day}-${timeSlot}`} className="border-r border-border last:border-r-0 relative">
-                {firstCourse && (
+                {firstCourseData && (
                   <div
-                    className={cn(
-                      "absolute inset-0 p-2 border-l-4 cursor-pointer hover:opacity-80 transition-opacity",
-                      getColorClass(firstCourse.color),
-                    )}
+                    className="absolute inset-0 p-2 border-l-4 cursor-pointer hover:opacity-80 transition-opacity text-gray-900"
                     style={{
-                      height: `${getCourseSpan(firstCourse) * 4}rem`,
+                      backgroundColor: firstCourseData.course.color,
+                      height: `${getCourseSpan(firstCourseData.meetingTime) * 4}rem`,
+                      borderLeftColor: firstCourseData.course.color,
+                      filter: "brightness(0.95)",
                     }}
-                    onClick={() => onEditCourse(firstCourse)}
+                    onClick={() => onEditCourse(firstCourseData.course)}
                   >
                     <div className="font-bold text-sm">
-                      {firstCourse.course_name} {firstCourse.course_code}
+                      {firstCourseData.course.course_title}
+                      {firstCourseData.course.course_type && ` ${firstCourseData.course.course_type}`}
                     </div>
                     <div className="text-xs mt-1">
-                      {firstCourse.start_time.substring(0, 5)}
-                      {Number.parseInt(firstCourse.start_time.split(":")[0]) >= 12 ? "PM" : "AM"}-
-                      {firstCourse.end_time.substring(0, 5)}
-                      {Number.parseInt(firstCourse.end_time.split(":")[0]) >= 12 ? "PM" : "PM"}
+                      {formatTime(firstCourseData.meetingTime.start_time)}-
+                      {formatTime(firstCourseData.meetingTime.end_time)}
                     </div>
                   </div>
                 )}

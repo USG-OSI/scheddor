@@ -10,18 +10,20 @@ import { AddCourseDialog } from "@/components/add-course-dialog"
 import { EditCourseDialog } from "@/components/edit-course-dialog"
 import { WeeklyCalendarGrid } from "@/components/weekly-calendar-grid"
 
-export type Course = {
-  id: string
-  course_code: string
-  course_name: string
-  instructor: string
-  location: string
-  day_of_week: string
+export type MeetingTime = {
+  days: string[]
   start_time: string
   end_time: string
+}
+
+export type Course = {
+  id: string
+  course_title: string
   color: string
-  credits: number
-  notes: string | null
+  course_type: string | null
+  instructor: string | null
+  location: string | null
+  meeting_times: MeetingTime[]
 }
 
 export function SchedulePlanner() {
@@ -40,11 +42,22 @@ export function SchedulePlanner() {
 
   const loadCourses = async () => {
     try {
-      const { data, error } = await supabase.from("courses").select("*").order("day_of_week").order("start_time")
+      console.log("[v0] Loading courses from database...")
+      const { data, error } = await supabase.from("courses").select("*").order("created_at")
 
-      if (error) throw error
-      setCourses(data || [])
+      if (error) {
+        console.error("[v0] Error loading courses:", error)
+        throw error
+      }
+
+      console.log("[v0] Loaded courses:", data)
+      const coursesWithMeetingTimes = (data || []).map((course) => ({
+        ...course,
+        meeting_times: course.meeting_times || [],
+      }))
+      setCourses(coursesWithMeetingTimes)
     } catch (error) {
+      console.error("[v0] Failed to load courses:", error)
       toast({
         title: "Error",
         description: "Failed to load courses",
@@ -56,6 +69,7 @@ export function SchedulePlanner() {
   }
 
   const handleCourseAdded = () => {
+    console.log("[v0] Course added, reloading courses...")
     loadCourses()
     setIsAddDialogOpen(false)
   }
@@ -125,7 +139,6 @@ export function SchedulePlanner() {
       reader.onload = async (event) => {
         try {
           const importedCourses = JSON.parse(event.target?.result as string)
-          // Insert imported courses
           for (const course of importedCourses) {
             const { id, ...courseData } = course
             await supabase.from("courses").insert(courseData)

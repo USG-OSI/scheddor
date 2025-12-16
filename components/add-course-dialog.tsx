@@ -178,42 +178,42 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
     setIsSubmitting(true)
 
     try {
-      // Insert course
-      const { data: courseData, error: courseError } = await supabase
-        .from("courses")
-        .insert({
-          course_title: courseTitle,
-          color: color,
-          course_type: courseType || null,
-          instructor: instructor || null,
-          location: location || null,
-        })
-        .select()
-        .single()
+      const coursesToInsert = []
 
-      if (courseError) throw courseError
+      for (const mt of meetingTimes) {
+        if (mt.days.length === 0) continue
 
-      // Insert meeting times
-      const meetingTimesData = meetingTimes
-        .filter((mt) => mt.days.length > 0)
-        .map((mt) => ({
-          course_id: courseData.id,
-          days: mt.days,
-          start_time: `${convertTo24Hour(mt.startHour, mt.startPeriod)}:${mt.startMinute}:00`,
-          end_time: `${convertTo24Hour(mt.endHour, mt.endPeriod)}:${mt.endMinute}:00`,
-        }))
-
-      if (meetingTimesData.length > 0) {
-        const { error: meetingError } = await supabase.from("meeting_times").insert(meetingTimesData)
-        if (meetingError) throw meetingError
+        for (const day of mt.days) {
+          coursesToInsert.push({
+            course_name: courseTitle,
+            course_code: courseTitle,
+            color: color,
+            instructor: instructor || null,
+            location: location || null,
+            notes: courseType || null, // Store course type in notes field
+            day_of_week: day,
+            start_time: `${convertTo24Hour(mt.startHour, mt.startPeriod)}:${mt.startMinute}:00`,
+            end_time: `${convertTo24Hour(mt.endHour, mt.endPeriod)}:${mt.endMinute}:00`,
+          })
+        }
       }
+
+      console.log("[v0] Inserting courses:", coursesToInsert)
+
+      const { error } = await supabase.from("courses").insert(coursesToInsert)
+
+      if (error) {
+        console.error("[v0] Supabase error:", error)
+        throw error
+      }
+
+      console.log("[v0] Courses added successfully")
 
       toast({
         title: "Success",
         description: `${activeTab === "course" ? "Course" : "Event"} added successfully`,
       })
 
-      // Reset form
       setCourseTitle("")
       setColor("#CC99CC")
       setCourseType("")
@@ -236,6 +236,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
       onSuccess()
       onOpenChange(false)
     } catch (error) {
+      console.error("[v0] Error adding course:", error)
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : `Failed to add ${activeTab}`,
@@ -314,7 +315,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
           {/* Course Title */}
           <div className="space-y-1">
             <div className="flex items-center gap-3">
-              <Label className="text-base font-medium min-w-[100px]">
+              <Label className="text-base font-semibold text-gray-900 min-w-[100px]">
                 {activeTab === "course" ? "Course Title" : "Event Title"}
               </Label>
               <Input
@@ -334,7 +335,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
           {/* Color Picker with Presets */}
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <Label className="text-base font-medium min-w-[100px]">Color</Label>
+              <Label className="text-base font-semibold text-gray-900 min-w-[100px]">Color</Label>
               <div className="flex items-center gap-2 flex-1">
                 <div
                   className="w-10 h-10 rounded border-2 border-gray-300 cursor-pointer hover:border-gray-400 transition-colors shadow-sm"
@@ -387,7 +388,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
                 <div className="grid grid-cols-7 gap-2">
                   {DAYS.map((day) => (
                     <div key={day.value} className="flex flex-col items-center gap-1">
-                      <Label className="text-xs text-gray-700 font-medium">{day.label}</Label>
+                      <Label className="text-xs text-gray-900 font-semibold">{day.label}</Label>
                       <Checkbox
                         checked={meetingTime.days.includes(day.value)}
                         onCheckedChange={() => toggleDay(meetingTime.id, day.value)}
@@ -426,7 +427,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
 
                 {/* Start Time */}
                 <div className="flex items-center gap-2 mt-3">
-                  <Label className="text-sm text-gray-700 font-medium min-w-[80px]">Start Time</Label>
+                  <Label className="text-sm text-gray-900 font-semibold min-w-[80px]">Start Time</Label>
                   <Input
                     type="number"
                     min="1"
@@ -442,7 +443,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
                     }}
                     className={`w-16 text-center ${errors[`startHour${index}`] ? "border-red-500" : ""}`}
                   />
-                  <span className="text-gray-700">:</span>
+                  <span className="text-gray-900 font-medium">:</span>
                   <select
                     value={meetingTime.startMinute}
                     onChange={(e) => updateMeetingTime(meetingTime.id, "startMinute", e.target.value)}
@@ -481,7 +482,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
 
                 {/* End Time */}
                 <div className="flex items-center gap-2 mt-2">
-                  <Label className="text-sm text-gray-700 font-medium min-w-[80px]">End Time</Label>
+                  <Label className="text-sm text-gray-900 font-semibold min-w-[80px]">End Time</Label>
                   <Input
                     type="number"
                     min="1"
@@ -497,7 +498,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
                     }}
                     className={`w-16 text-center ${errors[`endHour${index}`] ? "border-red-500" : ""}`}
                   />
-                  <span className="text-gray-700">:</span>
+                  <span className="text-gray-900 font-medium">:</span>
                   <select
                     value={meetingTime.endMinute}
                     onChange={(e) => updateMeetingTime(meetingTime.id, "endMinute", e.target.value)}
@@ -551,7 +552,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
 
           {/* Optional Fields */}
           <div className="flex items-center gap-3">
-            <Label className="text-base font-medium min-w-[100px]">
+            <Label className="text-base font-semibold text-gray-900 min-w-[100px]">
               {activeTab === "course" ? "Course Type" : "Event Type"}
             </Label>
             <Input
@@ -563,7 +564,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
           </div>
 
           <div className="flex items-center gap-3">
-            <Label className="text-base font-medium min-w-[100px]">
+            <Label className="text-base font-semibold text-gray-900 min-w-[100px]">
               {activeTab === "course" ? "Instructor" : "Organizer"}
             </Label>
             <Input
@@ -575,7 +576,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
           </div>
 
           <div className="flex items-center gap-3">
-            <Label className="text-base font-medium min-w-[100px]">Location</Label>
+            <Label className="text-base font-semibold text-gray-900 min-w-[100px]">Location</Label>
             <Input
               value={location}
               onChange={(e) => setLocation(e.target.value)}

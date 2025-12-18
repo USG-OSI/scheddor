@@ -2,7 +2,6 @@
 
 import type React from "react"
 import { useState } from "react"
-import { createClient } from "@/lib/supabase/client"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -10,6 +9,8 @@ import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
 import { X, Plus, Trash2 } from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
+import { addCourse } from "@/lib/storage/scheduleStorage"
+import type { Course, MeetingTime as CourseMeetingTime } from "@/components/schedule-planner"
 
 const DAYS = [
   { value: "Mon", label: "Mon" },
@@ -71,7 +72,6 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
     },
   ])
   const { toast } = useToast()
-  const supabase = createClient()
 
   const addMeetingTime = () => {
     setMeetingTimes([
@@ -163,7 +163,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
     return Object.keys(newErrors).length === 0
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
 
     if (!validateForm()) {
@@ -178,36 +178,35 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
     setIsSubmitting(true)
 
     try {
-      const coursesToInsert = []
+      // Convert meeting times to the format expected by Course type
+      const courseMeetingTimes: CourseMeetingTime[] = []
 
       for (const mt of meetingTimes) {
         if (mt.days.length === 0) continue
 
-        for (const day of mt.days) {
-          coursesToInsert.push({
-            course_name: courseTitle,
-            course_code: courseTitle,
-            color: color,
-            instructor: instructor || null,
-            location: location || null,
-            notes: courseType || null, // Store course type in notes field
-            day_of_week: day,
-            start_time: `${convertTo24Hour(mt.startHour, mt.startPeriod)}:${mt.startMinute}:00`,
-            end_time: `${convertTo24Hour(mt.endHour, mt.endPeriod)}:${mt.endMinute}:00`,
-          })
-        }
+        courseMeetingTimes.push({
+          days: mt.days,
+          start_time: `${convertTo24Hour(mt.startHour, mt.startPeriod)}:${mt.startMinute}:00`,
+          end_time: `${convertTo24Hour(mt.endHour, mt.endPeriod)}:${mt.endMinute}:00`,
+        })
       }
 
-      console.log("[v0] Inserting courses:", coursesToInsert)
-
-      const { error } = await supabase.from("courses").insert(coursesToInsert)
-
-      if (error) {
-        console.error("[v0] Supabase error:", error)
-        throw error
+      if (courseMeetingTimes.length === 0) {
+        throw new Error("At least one meeting time with selected days is required")
       }
 
-      console.log("[v0] Courses added successfully")
+      // Create a single course with all meeting times
+      const newCourse: Course = {
+        id: crypto.randomUUID(),
+        course_title: courseTitle,
+        color: color,
+        course_type: courseType || null,
+        instructor: instructor || null,
+        location: location || null,
+        meeting_times: courseMeetingTimes,
+      }
+
+      addCourse(newCourse)
 
       toast({
         title: "Success",

@@ -7,18 +7,17 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
 import { useToast } from "@/hooks/use-toast"
-import { createClient } from "@/lib/supabase/client"
-import type { Course } from "@/components/schedule-planner"
+import { updateCourse } from "@/lib/storage/scheduleStorage"
+import type { Course, MeetingTime as CourseMeetingTime } from "@/components/schedule-planner"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Plus, Trash2, X } from "lucide-react"
 
 type EditCourseDialogProps = {
   open: boolean
@@ -27,55 +26,238 @@ type EditCourseDialogProps = {
   course: Course
 }
 
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-const COLORS = ["blue", "green", "red", "yellow", "purple", "pink", "cyan", "olive"]
+const COLOR_PRESETS = [
+  { name: "Purple", value: "#CC99CC" },
+  { name: "Blue", value: "#87CEEB" },
+  { name: "Green", value: "#90EE90" },
+  { name: "Yellow", value: "#F0E68C" },
+  { name: "Red", value: "#F08080" },
+  { name: "Orange", value: "#FFB347" },
+  { name: "Pink", value: "#FFB6C1" },
+  { name: "Teal", value: "#5F9EA0" },
+]
+
+const DAYS = [
+  { value: "Mon", label: "Mon" },
+  { value: "Tues", label: "Tues" },
+  { value: "Wed", label: "Wed" },
+  { value: "Thurs", label: "Thurs" },
+  { value: "Fri", label: "Fri" },
+  { value: "Sat", label: "Sat" },
+  { value: "Sun", label: "Sun" },
+]
+
+type MeetingTime = {
+  id: string
+  days: string[]
+  startHour: string
+  startMinute: string
+  startPeriod: "AM" | "PM"
+  endHour: string
+  endMinute: string
+  endPeriod: "AM" | "PM"
+}
 
 export function EditCourseDialog({ open, onOpenChange, onSuccess, course }: EditCourseDialogProps) {
   const [formData, setFormData] = useState({
-    course_code: course.course_code,
-    course_name: course.course_name,
-    instructor: course.instructor,
-    location: course.location,
-    day_of_week: course.day_of_week,
-    start_time: course.start_time,
-    end_time: course.end_time,
+    course_title: course.course_title,
+    instructor: course.instructor || "",
+    location: course.location || "",
     color: course.color,
-    credits: course.credits.toString(),
-    notes: course.notes || "",
+    course_type: course.course_type || "",
   })
+  const [meetingTimes, setMeetingTimes] = useState<MeetingTime[]>([])
+  const [errors, setErrors] = useState<Record<string, string>>({})
   const [isLoading, setIsLoading] = useState(false)
   const { toast } = useToast()
-  const supabase = createClient()
+
+  const convertFrom24Hour = (hour24: string): { hour: string; period: "AM" | "PM" } => {
+    let h = Number.parseInt(hour24)
+    let period: "AM" | "PM" = "AM"
+    if (h === 0) {
+      h = 12
+      period = "AM"
+    } else if (h === 12) {
+      period = "PM"
+    } else if (h > 12) {
+      h = h - 12
+      period = "PM"
+    }
+    return { hour: h.toString(), period }
+  }
+
+  const convertTo24Hour = (hour: string, period: "AM" | "PM") => {
+    let h = Number.parseInt(hour)
+    if (period === "PM" && h !== 12) h += 12
+    if (period === "AM" && h === 12) h = 0
+    return h.toString().padStart(2, "0")
+  }
 
   useEffect(() => {
     setFormData({
-      course_code: course.course_code,
-      course_name: course.course_name,
-      instructor: course.instructor,
-      location: course.location,
-      day_of_week: course.day_of_week,
-      start_time: course.start_time,
-      end_time: course.end_time,
+      course_title: course.course_title,
+      instructor: course.instructor || "",
+      location: course.location || "",
       color: course.color,
-      credits: course.credits.toString(),
-      notes: course.notes || "",
+      course_type: course.course_type || "",
     })
+
+    if (course.meeting_times && course.meeting_times.length > 0) {
+      const mapped: MeetingTime[] = course.meeting_times.map((mt) => {
+        const [startHour24, startMinute] = mt.start_time.split(":")
+        const [endHour24, endMinute] = mt.end_time.split(":")
+        const { hour: startHour, period: startPeriod } = convertFrom24Hour(startHour24)
+        const { hour: endHour, period: endPeriod } = convertFrom24Hour(endHour24)
+        return {
+          id: crypto.randomUUID(),
+          days: mt.days,
+          startHour,
+          startMinute,
+          startPeriod,
+          endHour,
+          endMinute,
+          endPeriod,
+        }
+      })
+      setMeetingTimes(mapped)
+    } else {
+      setMeetingTimes([
+        {
+          id: crypto.randomUUID(),
+          days: [],
+          startHour: "12",
+          startMinute: "00",
+          startPeriod: "PM",
+          endHour: "1",
+          endMinute: "00",
+          endPeriod: "PM",
+        },
+      ])
+    }
   }, [course])
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const addMeetingTime = () => {
+    setMeetingTimes([
+      ...meetingTimes,
+      {
+        id: crypto.randomUUID(),
+        days: [],
+        startHour: "12",
+        startMinute: "00",
+        startPeriod: "PM",
+        endHour: "1",
+        endMinute: "00",
+        endPeriod: "PM",
+      },
+    ])
+  }
+
+  const removeMeetingTime = (id: string) => {
+    if (meetingTimes.length > 1) {
+      setMeetingTimes(meetingTimes.filter((mt) => mt.id !== id))
+    } else {
+      toast({
+        title: "Cannot remove",
+        description: "At least one meeting time is required",
+        variant: "destructive",
+      })
+    }
+  }
+
+  const updateMeetingTime = (id: string, field: keyof MeetingTime, value: any) => {
+    const updated = meetingTimes.map((mt) => (mt.id === id ? { ...mt, [field]: value } : mt))
+    setMeetingTimes(updated)
+  }
+
+  const toggleDay = (meetingId: string, day: string) => {
+    const updated = meetingTimes.map((mt) => {
+      if (mt.id === meetingId) {
+        const days = mt.days
+        if (days.includes(day)) {
+          return { ...mt, days: days.filter((d) => d !== day) }
+        } else {
+          return { ...mt, days: [...days, day] }
+        }
+      }
+      return mt
+    })
+    setMeetingTimes(updated)
+  }
+
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {}
+
+    if (!formData.course_title.trim()) {
+      newErrors.courseTitle = "Course title is required"
+    }
+
+    meetingTimes.forEach((mt, index) => {
+      if (mt.days.length === 0) {
+        newErrors[`meetingTime${index}`] = "At least one day must be selected"
+      }
+
+      const startHour = Number.parseInt(mt.startHour)
+      const endHour = Number.parseInt(mt.endHour)
+      const startMinutes =
+        Number.parseInt(convertTo24Hour(mt.startHour, mt.startPeriod)) * 60 + Number.parseInt(mt.startMinute)
+      const endMinutes = Number.parseInt(convertTo24Hour(mt.endHour, mt.endPeriod)) * 60 + Number.parseInt(mt.endMinute)
+
+      if (startHour < 1 || startHour > 12) {
+        newErrors[`startHour${index}`] = "Hour must be between 1-12"
+      }
+
+      if (endHour < 1 || endHour > 12) {
+        newErrors[`endHour${index}`] = "Hour must be between 1-12"
+      }
+
+      if (startMinutes >= endMinutes) {
+        newErrors[`time${index}`] = "End time must be after start time"
+      }
+    })
+
+    setErrors(newErrors)
+    return Object.keys(newErrors).length === 0
+  }
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
 
     try {
-      const { error } = await supabase
-        .from("courses")
-        .update({
-          ...formData,
-          credits: Number.parseInt(formData.credits),
+      if (!validateForm()) {
+        toast({
+          title: "Validation Error",
+          description: "Please fix the errors in the form",
+          variant: "destructive",
         })
-        .eq("id", course.id)
+        setIsLoading(false)
+        return
+      }
 
-      if (error) throw error
+      const courseMeetingTimes: CourseMeetingTime[] = []
+
+      for (const mt of meetingTimes) {
+        if (mt.days.length === 0) continue
+
+        courseMeetingTimes.push({
+          days: mt.days,
+          start_time: `${convertTo24Hour(mt.startHour, mt.startPeriod)}:${mt.startMinute}:00`,
+          end_time: `${convertTo24Hour(mt.endHour, mt.endPeriod)}:${mt.endMinute}:00`,
+        })
+      }
+
+      if (courseMeetingTimes.length === 0) {
+        throw new Error("At least one meeting time with selected days is required")
+      }
+
+      updateCourse(course.id, {
+        course_title: formData.course_title.trim(),
+        instructor: formData.instructor.trim() || null,
+        location: formData.location.trim() || null,
+        color: formData.color,
+        course_type: formData.course_type.trim() || null,
+        meeting_times: courseMeetingTimes,
+      })
 
       toast({
         title: "Success",
@@ -83,6 +265,7 @@ export function EditCourseDialog({ open, onOpenChange, onSuccess, course }: Edit
       })
       onSuccess()
     } catch (error) {
+      console.error("[EditCourseDialog] Error updating course:", error)
       toast({
         title: "Error",
         description: "Failed to update course",
@@ -95,140 +278,247 @@ export function EditCourseDialog({ open, onOpenChange, onSuccess, course }: Edit
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Edit Course</DialogTitle>
-          <DialogDescription>Update the course details below.</DialogDescription>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-0 gap-0 bg-white">
+        <DialogHeader className="bg-[#5B6B7C] text-white p-4 rounded-t-lg flex flex-row items-center justify-between space-y-0 sticky top-0 z-10">
+          <DialogTitle className="text-xl font-semibold">Edit Item</DialogTitle>
+          <button onClick={() => onOpenChange(false)} className="text-white hover:text-gray-200 transition-colors">
+            <X className="h-5 w-5" />
+          </button>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="course_code">Course Code *</Label>
-                <Input
-                  id="course_code"
-                  value={formData.course_code}
-                  onChange={(e) => setFormData({ ...formData, course_code: e.target.value })}
-                  placeholder="CS101"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="course_name">Course Name *</Label>
-                <Input
-                  id="course_name"
-                  value={formData.course_name}
-                  onChange={(e) => setFormData({ ...formData, course_name: e.target.value })}
-                  placeholder="Introduction to Computer Science"
-                  required
-                />
-              </div>
+          <div className="grid gap-4 py-4 px-6">
+            <div className="space-y-1">
+              <Label htmlFor="course_title">Course Title *</Label>
+              <Input
+                id="course_title"
+                value={formData.course_title}
+                onChange={(e) => setFormData({ ...formData, course_title: e.target.value })}
+                placeholder="Introduction to Computer Science"
+                className={errors.courseTitle ? "border-red-500" : ""}
+                required
+              />
+              {errors.courseTitle && <p className="text-red-500 text-xs">{errors.courseTitle}</p>}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="instructor">Instructor *</Label>
+                <Label htmlFor="instructor">Instructor</Label>
                 <Input
                   id="instructor"
                   value={formData.instructor}
                   onChange={(e) => setFormData({ ...formData, instructor: e.target.value })}
-                  placeholder="Dr. Smith"
-                  required
+                  placeholder="Dr. Smith (optional)"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="location">Location *</Label>
+                <Label htmlFor="location">Location</Label>
                 <Input
                   id="location"
                   value={formData.location}
                   onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                  placeholder="Room 101"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="day_of_week">Day *</Label>
-                <Select
-                  value={formData.day_of_week}
-                  onValueChange={(value) => setFormData({ ...formData, day_of_week: value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {DAYS.map((day) => (
-                      <SelectItem key={day} value={day}>
-                        {day}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="start_time">Start Time *</Label>
-                <Input
-                  id="start_time"
-                  type="time"
-                  value={formData.start_time}
-                  onChange={(e) => setFormData({ ...formData, start_time: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="end_time">End Time *</Label>
-                <Input
-                  id="end_time"
-                  type="time"
-                  value={formData.end_time}
-                  onChange={(e) => setFormData({ ...formData, end_time: e.target.value })}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="color">Color *</Label>
-                <Select value={formData.color} onValueChange={(value) => setFormData({ ...formData, color: value })}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {COLORS.map((color) => (
-                      <SelectItem key={color} value={color}>
-                        <span className="capitalize">{color}</span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="credits">Credits *</Label>
-                <Input
-                  id="credits"
-                  type="number"
-                  min="1"
-                  max="12"
-                  value={formData.credits}
-                  onChange={(e) => setFormData({ ...formData, credits: e.target.value })}
-                  required
+                  placeholder="Room 101 (optional)"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="notes">Notes</Label>
-              <Textarea
-                id="notes"
-                value={formData.notes}
-                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                placeholder="Additional notes about this course"
-                rows={3}
+              <Label htmlFor="course_type">Course Type</Label>
+              <Input
+                id="course_type"
+                value={formData.course_type}
+                onChange={(e) => setFormData({ ...formData, course_type: e.target.value })}
+                placeholder="Lab, Lecture, etc. (optional)"
               />
             </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="color">Color *</Label>
+              <div className="flex items-center gap-3">
+                <div
+                  className="w-10 h-10 rounded border-2 border-gray-300 cursor-pointer hover:border-gray-400 transition-colors shadow-sm"
+                  style={{ backgroundColor: formData.color }}
+                  onClick={() => document.getElementById("color-input")?.click()}
+                />
+                <Input
+                  id="color-input"
+                  type="text"
+                  value={formData.color}
+                  onChange={(e) => setFormData({ ...formData, color: e.target.value })}
+                  className="flex-1"
+                  placeholder="#CC99CC"
+                />
+              </div>
+              <div className="flex flex-wrap gap-2 mt-2">
+                {COLOR_PRESETS.map((preset) => (
+                  <button
+                    key={preset.value}
+                    type="button"
+                    onClick={() => setFormData({ ...formData, color: preset.value })}
+                    className="w-8 h-8 rounded border-2 hover:border-gray-400 transition-colors shadow-sm"
+                    style={{ backgroundColor: preset.value }}
+                    title={preset.name}
+                  />
+                ))}
+              </div>
+            </div>
+            {/* Meeting Times (same UI as Add Item dialog) */}
+            {meetingTimes.map((meetingTime, index) => (
+              <div key={meetingTime.id} className="bg-[#4A7C7E] text-white p-4 rounded space-y-3 relative">
+                <div className="flex items-center justify-between">
+                  <div className="font-semibold text-base">Meeting Time {index + 1}</div>
+                  {meetingTimes.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removeMeetingTime(meetingTime.id)}
+                      className="text-white hover:text-red-300 transition-colors"
+                      title="Remove meeting time"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Days Checkboxes */}
+                <div className="bg-gray-50 p-3 rounded space-y-2">
+                  <div className="grid grid-cols-7 gap-2">
+                    {DAYS.map((day) => (
+                      <div key={day.value} className="flex flex-col items-center gap-1">
+                        <Label className="text-xs text-gray-900 font-semibold">{day.label}</Label>
+                        <Checkbox
+                          checked={meetingTime.days.includes(day.value)}
+                          onCheckedChange={() => toggleDay(meetingTime.id, day.value)}
+                          className="data-[state=checked]:bg-[#4A7C7E] data-[state=checked]:border-[#4A7C7E]"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  {errors[`meetingTime${index}`] && (
+                    <p className="text-red-500 text-xs">{errors[`meetingTime${index}`]}</p>
+                  )}
+
+                  {/* Start Time */}
+                  <div className="flex items-center gap-2 mt-3">
+                    <Label className="text-sm text-gray-900 font-semibold min-w-[80px]">Start Time</Label>
+                    <Input
+                      type="number"
+                      min="1"
+                      max="12"
+                      value={meetingTime.startHour}
+                      onChange={(e) => {
+                        updateMeetingTime(meetingTime.id, "startHour", e.target.value)
+                        if (errors[`startHour${index}`]) {
+                          const newErrors = { ...errors }
+                          delete newErrors[`startHour${index}`]
+                          setErrors(newErrors)
+                        }
+                      }}
+                      className={`w-16 text-center ${errors[`startHour${index}`] ? "border-red-500" : ""}`}
+                    />
+                    <span className="text-gray-900 font-medium">:</span>
+                    <select
+                      value={meetingTime.startMinute}
+                      onChange={(e) => updateMeetingTime(meetingTime.id, "startMinute", e.target.value)}
+                      className="w-16 h-9 text-center border rounded-md bg-white text-gray-900"
+                    >
+                      <option value="00">00</option>
+                      <option value="15">15</option>
+                      <option value="30">30</option>
+                      <option value="45">45</option>
+                    </select>
+                    <div className="flex gap-0 rounded overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => updateMeetingTime(meetingTime.id, "startPeriod", "AM")}
+                        className={`px-3 py-1 text-sm font-medium transition-colors ${
+                          meetingTime.startPeriod === "AM"
+                            ? "bg-[#4A7C7E] text-white"
+                            : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                        }`}
+                      >
+                        AM
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateMeetingTime(meetingTime.id, "startPeriod", "PM")}
+                        className={`px-3 py-1 text-sm font-medium transition-colors ${
+                          meetingTime.startPeriod === "PM"
+                            ? "bg-[#4A7C7E] text-white"
+                            : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                        }`}
+                      >
+                        PM
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* End Time */}
+                  <div className="flex items-center gap-2 mt-2">
+                    <Label className="text-sm text-gray-900 font-semibold min-w-[80px]">End Time</Label>
+                    <Input
+                      type="number"
+                      min="1"
+                      max="12"
+                      value={meetingTime.endHour}
+                      onChange={(e) => {
+                        updateMeetingTime(meetingTime.id, "endHour", e.target.value)
+                        if (errors[`endHour${index}`]) {
+                          const newErrors = { ...errors }
+                          delete newErrors[`endHour${index}`]
+                          setErrors(newErrors)
+                        }
+                      }}
+                      className={`w-16 text-center ${errors[`endHour${index}`] ? "border-red-500" : ""}`}
+                    />
+                    <span className="text-gray-900 font-medium">:</span>
+                    <select
+                      value={meetingTime.endMinute}
+                      onChange={(e) => updateMeetingTime(meetingTime.id, "endMinute", e.target.value)}
+                      className="w-16 h-9 text-center border rounded-md bg-white text-gray-900"
+                    >
+                      <option value="00">00</option>
+                      <option value="15">15</option>
+                      <option value="30">30</option>
+                      <option value="45">45</option>
+                    </select>
+                    <div className="flex gap-0 rounded overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => updateMeetingTime(meetingTime.id, "endPeriod", "AM")}
+                        className={`px-3 py-1 text-sm font-medium transition-colors ${
+                          meetingTime.endPeriod === "AM"
+                            ? "bg-[#4A7C7E] text-white"
+                            : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                        }`}
+                      >
+                        AM
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateMeetingTime(meetingTime.id, "endPeriod", "PM")}
+                        className={`px-3 py-1 text-sm font-medium transition-colors ${
+                          meetingTime.endPeriod === "PM"
+                            ? "bg-[#4A7C7E] text-white"
+                            : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                        }`}
+                      >
+                        PM
+                      </button>
+                    </div>
+                  </div>
+                  {errors[`time${index}`] && <p className="text-red-500 text-xs">{errors[`time${index}`]}</p>}
+                </div>
+              </div>
+            ))}
+
+            <Button
+              type="button"
+              onClick={addMeetingTime}
+              variant="outline"
+              className="w-full border-[#4A7C7E] text-[#4A7C7E] hover:bg-[#4A7C7E] hover:text-white bg-transparent gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              Add Another Meeting Time
+            </Button>
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

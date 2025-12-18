@@ -96,19 +96,33 @@ export function WeeklyCalendarGrid({ courses, onEditCourse, onDeleteCourse }: We
     return slotMinutes === startMinutes
   }
 
-  const getCourseSpan = (meetingTime: any) => {
-    const startMinutes = timeToMinutes(meetingTime.start_time)
-    const endMinutes = timeToMinutes(meetingTime.end_time)
-    const durationMinutes = endMinutes - startMinutes
-    return Math.ceil(durationMinutes / 30) // Each slot is 30 minutes
-  }
+// Base height for a 30-minute slot (matches the row height: min-h-16 ≈ 4rem)
+const SLOT_HEIGHT_REM = 4
+
+const getCourseHeightRem = (meetingTime: any) => {
+  const startMinutes = timeToMinutes(meetingTime.start_time)
+  const endMinutes = timeToMinutes(meetingTime.end_time)
+  const durationMinutes = endMinutes - startMinutes
+  // Use exact proportional height instead of rounding to the next 30-minute block
+  return (durationMinutes / 30) * SLOT_HEIGHT_REM
+}
 
   return (
-    <div className="border border-border bg-card rounded-lg overflow-hidden">
+    <div
+      className="border border-border rounded-lg overflow-hidden"
+      style={{ backgroundColor: "#020617", color: "#e5e7eb" }}
+    >
       <div className="grid grid-cols-8 border-b border-border">
-        <div className="border-r border-border p-3 bg-muted font-semibold"></div>
+        <div
+          className="border-r border-border p-3 font-semibold"
+          style={{ backgroundColor: "#050a18" }}
+        ></div>
         {DAYS.map((day) => (
-          <div key={day} className="border-r border-border last:border-r-0 p-3 bg-muted font-semibold text-center">
+          <div
+            key={day}
+            className="border-r border-border last:border-r-0 p-3 font-semibold text-center"
+            style={{ backgroundColor: "#050a18" }}
+          >
             {day}
           </div>
         ))}
@@ -116,7 +130,12 @@ export function WeeklyCalendarGrid({ courses, onEditCourse, onDeleteCourse }: We
 
       {TIME_SLOTS.map((timeSlot) => (
         <div key={timeSlot} className="grid grid-cols-8 border-b border-border last:border-b-0 min-h-16">
-          <div className="border-r border-border p-3 bg-muted/50 font-medium text-sm">{timeSlot}</div>
+          <div
+            className="border-r border-border p-3 font-medium text-sm"
+            style={{ backgroundColor: "#030712" }}
+          >
+            {timeSlot}
+          </div>
           {DAYS.map((day) => {
             const cellCourses = getCoursesForCell(day, timeSlot)
             const firstCourseData = cellCourses.find((data) => isFirstSlotOfCourse(data.meetingTime, timeSlot))
@@ -125,10 +144,10 @@ export function WeeklyCalendarGrid({ courses, onEditCourse, onDeleteCourse }: We
               <div key={`${day}-${timeSlot}`} className="border-r border-border last:border-r-0 relative">
                 {firstCourseData && (
                   <div
-                    className="absolute inset-0 p-2 border-l-4 cursor-pointer hover:opacity-80 transition-opacity text-gray-900"
+                    className="absolute inset-0 m-1 p-2 border-l-4 rounded-md cursor-pointer hover:opacity-80 transition-opacity text-gray-900"
                     style={{
                       backgroundColor: firstCourseData.course.color,
-                      height: `${getCourseSpan(firstCourseData.meetingTime) * 4}rem`,
+                      height: `${getCourseHeightRem(firstCourseData.meetingTime)}rem`,
                       borderLeftColor: firstCourseData.course.color,
                       filter: "brightness(0.95)",
                     }}

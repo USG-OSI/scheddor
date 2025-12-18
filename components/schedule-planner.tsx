@@ -1,7 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { createClient } from "@/lib/supabase/client"
+import { useState, useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useToast } from "@/hooks/use-toast"
@@ -9,6 +8,16 @@ import { Calendar, Edit, Trash2, ImageIcon, Printer, Download, Upload, PlusSquar
 import { AddCourseDialog } from "@/components/add-course-dialog"
 import { EditCourseDialog } from "@/components/edit-course-dialog"
 import { WeeklyCalendarGrid } from "@/components/weekly-calendar-grid"
+import { exportScheduleToPng } from "@/lib/exportScheduleToPng"
+import {
+  getCourses,
+  saveCourses,
+  deleteCourse as deleteCourseStorage,
+  clearAllCourses,
+  importCourses,
+  getSettings,
+  updateSettings,
+} from "@/lib/storage/scheduleStorage"
 
 export type MeetingTime = {
   days: string[]
@@ -34,30 +43,19 @@ export function SchedulePlanner() {
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null)
   const [scheduleTitle, setScheduleTitle] = useState("Schedule Title")
   const { toast } = useToast()
-  const supabase = createClient()
+  const scheduleRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     loadCourses()
+    loadSettings()
   }, [])
 
-  const loadCourses = async () => {
+  const loadCourses = () => {
     try {
-      console.log("[v0] Loading courses from database...")
-      const { data, error } = await supabase.from("courses").select("*").order("created_at")
-
-      if (error) {
-        console.error("[v0] Error loading courses:", error)
-        throw error
-      }
-
-      console.log("[v0] Loaded courses:", data)
-      const coursesWithMeetingTimes = (data || []).map((course) => ({
-        ...course,
-        meeting_times: course.meeting_times || [],
-      }))
-      setCourses(coursesWithMeetingTimes)
+      const loadedCourses = getCourses()
+      setCourses(loadedCourses)
     } catch (error) {
-      console.error("[v0] Failed to load courses:", error)
+      console.error("[Schedule] Failed to load courses:", error)
       toast({
         title: "Error",
         description: "Failed to load courses",
@@ -68,8 +66,26 @@ export function SchedulePlanner() {
     }
   }
 
+  const loadSettings = () => {
+    try {
+      const settings = getSettings()
+      if (settings.scheduleTitle) {
+        setScheduleTitle(settings.scheduleTitle)
+      }
+    } catch (error) {
+      console.error("[Schedule] Failed to load settings:", error)
+    }
+  }
+
+  const saveTitleToStorage = (title: string) => {
+    try {
+      updateSettings({ scheduleTitle: title })
+    } catch (error) {
+      console.error("[Schedule] Failed to save title:", error)
+    }
+  }
+
   const handleCourseAdded = () => {
-    console.log("[v0] Course added, reloading courses...")
     loadCourses()
     setIsAddDialogOpen(false)
   }
@@ -85,12 +101,9 @@ export function SchedulePlanner() {
     setIsEditDialogOpen(true)
   }
 
-  const handleDeleteCourse = async (courseId: string) => {
+  const handleDeleteCourse = (courseId: string) => {
     try {
-      const { error } = await supabase.from("courses").delete().eq("id", courseId)
-
-      if (error) throw error
-
+      deleteCourseStorage(courseId)
       toast({
         title: "Success",
         description: "Course deleted successfully",
@@ -105,11 +118,36 @@ export function SchedulePlanner() {
     }
   }
 
-  const handleSaveImage = () => {
-    toast({
-      title: "Coming Soon",
-      description: "Save as image functionality will be added soon",
-    })
+  const handleSaveImage = async () => {
+    try {
+      const el = document.getElementById("schedule-export-area")
+      if (!el) {
+        toast({
+          title: "Schedule not found",
+          description: "Could not find the schedule area to export.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      const dateStr = new Date().toISOString().split("T")[0]
+      const safeTitle = scheduleTitle?.trim() || "schedule"
+      const filename = `scheddor-${safeTitle}-${dateStr}.png`
+
+      await exportScheduleToPng(el as HTMLElement, filename)
+
+      toast({
+        title: "Image saved",
+        description: "Your schedule was downloaded as a PNG image.",
+      })
+    } catch (error) {
+      console.error("[Schedule] Failed to save image:", error)
+      toast({
+        title: "Error",
+        description: "Failed to save schedule as image",
+        variant: "destructive",
+      })
+    }
   }
 
   const handlePrint = () => {
@@ -117,41 +155,75 @@ export function SchedulePlanner() {
   }
 
   const handleExport = () => {
-    const dataStr = JSON.stringify(courses, null, 2)
-    const dataBlob = new Blob([dataStr], { type: "application/json" })
-    const url = URL.createObjectURL(dataBlob)
-    const link = document.createElement("a")
-    link.href = url
-    link.download = "schedule.json"
-    link.click()
-    URL.revokeObjectURL(url)
+    try {
+      const exportData = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        courses,
+        settings: {
+          scheduleTitle,
+        },
+      }
+      const dataStr = JSON.stringify(exportData, null, 2)
+      const dataBlob = new Blob([dataStr], { type: "application/json" })
+      const url = URL.createObjectURL(dataBlob)
+      const link = document.createElement("a")
+      link.href = url
+      link.download = `schedule-${new Date().toISOString().split("T")[0]}.json`
+      link.click()
+      URL.revokeObjectURL(url)
+      toast({
+        title: "Success",
+        description: "Schedule exported successfully",
+      })
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to export schedule",
+        variant: "destructive",
+      })
+    }
   }
 
   const handleImport = () => {
     const input = document.createElement("input")
     input.type = "file"
     input.accept = ".json"
-    input.onchange = async (e) => {
+    input.onchange = (e) => {
       const file = (e.target as HTMLInputElement).files?.[0]
       if (!file) return
 
       const reader = new FileReader()
-      reader.onload = async (event) => {
+      reader.onload = (event) => {
         try {
-          const importedCourses = JSON.parse(event.target?.result as string)
-          for (const course of importedCourses) {
-            const { id, ...courseData } = course
-            await supabase.from("courses").insert(courseData)
+          const imported = JSON.parse(event.target?.result as string)
+          
+          // Handle both old format (array of courses) and new format (object with courses array)
+          let coursesToImport: Course[] = []
+          if (Array.isArray(imported)) {
+            coursesToImport = imported
+          } else if (imported.courses && Array.isArray(imported.courses)) {
+            coursesToImport = imported.courses
+            // Also import settings if available
+            if (imported.settings?.scheduleTitle) {
+              setScheduleTitle(imported.settings.scheduleTitle)
+              updateSettings({ scheduleTitle: imported.settings.scheduleTitle })
+            }
+          } else {
+            throw new Error("Invalid file format")
           }
+
+          importCourses(coursesToImport)
           toast({
             title: "Success",
             description: "Schedule imported successfully",
           })
           loadCourses()
         } catch (error) {
+          console.error("[Schedule] Import error:", error)
           toast({
             title: "Error",
-            description: "Failed to import schedule",
+            description: error instanceof Error ? error.message : "Failed to import schedule",
             variant: "destructive",
           })
         }
@@ -161,16 +233,17 @@ export function SchedulePlanner() {
     input.click()
   }
 
-  const handleNewSchedule = async () => {
+  const handleNewSchedule = () => {
     if (confirm("This will delete all current courses. Continue?")) {
       try {
-        await supabase.from("courses").delete().neq("id", "00000000-0000-0000-0000-000000000000")
+        clearAllCourses()
         toast({
           title: "Success",
           description: "Schedule cleared successfully",
         })
         loadCourses()
         setScheduleTitle("Schedule Title")
+        updateSettings({ scheduleTitle: "Schedule Title" })
       } catch (error) {
         toast({
           title: "Error",
@@ -270,7 +343,11 @@ export function SchedulePlanner() {
         <header className="border-b border-border bg-card px-6 py-4 flex items-center justify-between">
           <Input
             value={scheduleTitle}
-            onChange={(e) => setScheduleTitle(e.target.value)}
+            onChange={(e) => {
+              const newTitle = e.target.value
+              setScheduleTitle(newTitle)
+              saveTitleToStorage(newTitle)
+            }}
             className="max-w-md text-center"
             placeholder="Schedule Title"
           />
@@ -280,7 +357,12 @@ export function SchedulePlanner() {
         </header>
 
         {/* Calendar Grid */}
-        <div className="flex-1 overflow-auto p-6">
+        <div
+          id="schedule-export-area"
+          ref={scheduleRef}
+          className="flex-1 overflow-auto p-6"
+          style={{ backgroundColor: "#020617" }}
+        >
           <WeeklyCalendarGrid courses={courses} onEditCourse={handleEditCourse} onDeleteCourse={handleDeleteCourse} />
         </div>
       </main>

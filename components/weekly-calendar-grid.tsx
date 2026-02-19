@@ -1,11 +1,14 @@
 "use client"
 
+import { useMemo } from "react"
 import type { Course } from "@/components/schedule-planner"
+import { generateTimeSlots, timeSlotToMinutes, formatTime, timeToMinutes } from "@/lib/utils/calendar"
 
 type WeeklyCalendarGridProps = {
   courses: Course[]
   onEditCourse: (course: Course) => void
   onDeleteCourse: (courseId: string) => void
+  settingsKey?: number // Force re-render when settings change
 }
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
@@ -19,47 +22,10 @@ const DAY_SHORT_MAP: Record<string, string> = {
   Sun: "Sunday",
 }
 
-const TIME_SLOTS = [
-  "11:00AM",
-  "11:30AM",
-  "12:00PM",
-  "12:30PM",
-  "1:00PM",
-  "1:30PM",
-  "2:00PM",
-  "2:30PM",
-  "3:00PM",
-  "3:30PM",
-  "4:00PM",
-  "4:30PM",
-  "5:00PM",
-  "5:30PM",
-  "6:00PM",
-]
+export function WeeklyCalendarGrid({ courses, onEditCourse, onDeleteCourse, settingsKey }: WeeklyCalendarGridProps) {
+  // Generate time slots from settings - re-compute when settings change
+  const TIME_SLOTS = useMemo(() => generateTimeSlots(), [settingsKey])
 
-const timeToMinutes = (time: string) => {
-  const [hours, minutes] = time.split(":")
-  return Number.parseInt(hours) * 60 + Number.parseInt(minutes)
-}
-
-const timeSlotToMinutes = (slot: string) => {
-  const timeStr = slot.replace("AM", "").replace("PM", "")
-  const [hours, minutes] = timeStr.split(":")
-  let hour = Number.parseInt(hours)
-  if (slot.includes("PM") && hour !== 12) hour += 12
-  if (slot.includes("AM") && hour === 12) hour = 0
-  return hour * 60 + Number.parseInt(minutes)
-}
-
-const formatTime = (time: string) => {
-  const [hours, minutes] = time.split(":")
-  const hour = Number.parseInt(hours)
-  const period = hour >= 12 ? "PM" : "AM"
-  const displayHour = hour > 12 ? hour - 12 : hour === 0 ? 12 : hour
-  return `${displayHour}:${minutes}${period}`
-}
-
-export function WeeklyCalendarGrid({ courses, onEditCourse, onDeleteCourse }: WeeklyCalendarGridProps) {
   console.log("[v0] Rendering calendar with courses:", courses)
 
   const getCoursesForCell = (day: string, timeSlot: string) => {
@@ -96,32 +62,44 @@ export function WeeklyCalendarGrid({ courses, onEditCourse, onDeleteCourse }: We
     return slotMinutes === startMinutes
   }
 
-// Base height for a 30-minute slot (matches the row height: min-h-16 ≈ 4rem)
-const SLOT_HEIGHT_REM = 4
+  // Base height for a 30-minute slot (matches the row height: min-h-16 ≈ 4rem)
+  const SLOT_HEIGHT_REM = 4
 
-const getCourseHeightRem = (meetingTime: any) => {
-  const startMinutes = timeToMinutes(meetingTime.start_time)
-  const endMinutes = timeToMinutes(meetingTime.end_time)
-  const durationMinutes = endMinutes - startMinutes
-  // Use exact proportional height instead of rounding to the next 30-minute block
-  return (durationMinutes / 30) * SLOT_HEIGHT_REM
-}
+  const getCourseHeightRem = (meetingTime: any) => {
+    const startMinutes = timeToMinutes(meetingTime.start_time)
+    const endMinutes = timeToMinutes(meetingTime.end_time)
+    const durationMinutes = endMinutes - startMinutes
+    // Use exact proportional height instead of rounding to the next 30-minute block
+    return (durationMinutes / 30) * SLOT_HEIGHT_REM
+  }
 
   return (
     <div
-      className="border border-border rounded-lg overflow-hidden"
-      style={{ backgroundColor: "#020617", color: "#e5e7eb" }}
+      className="border rounded-lg overflow-hidden w-full"
+      style={{
+        backgroundColor: "var(--grid-bg)",
+        color: "var(--grid-text)",
+        borderColor: "var(--grid-border)"
+      }}
     >
-      <div className="grid grid-cols-8 border-b border-border">
+      <div className="grid grid-cols-8 border-b" style={{ borderColor: "var(--grid-border)" }}>
         <div
-          className="border-r border-border p-3 font-semibold"
-          style={{ backgroundColor: "#050a18" }}
+          className="border-r p-2 md:p-3 font-semibold text-xs md:text-base whitespace-nowrap"
+          style={{
+            backgroundColor: "var(--grid-header-bg)",
+            borderColor: "var(--grid-border)",
+            color: "var(--grid-text)"
+          }}
         ></div>
         {DAYS.map((day) => (
           <div
             key={day}
-            className="border-r border-border last:border-r-0 p-3 font-semibold text-center"
-            style={{ backgroundColor: "#050a18" }}
+            className="border-r last:border-r-0 p-2 md:p-3 font-semibold text-center text-xs md:text-base whitespace-nowrap"
+            style={{
+              backgroundColor: "var(--grid-header-bg)",
+              borderColor: "var(--grid-border)",
+              color: "var(--grid-text)"
+            }}
           >
             {day}
           </div>
@@ -129,10 +107,18 @@ const getCourseHeightRem = (meetingTime: any) => {
       </div>
 
       {TIME_SLOTS.map((timeSlot) => (
-        <div key={timeSlot} className="grid grid-cols-8 border-b border-border last:border-b-0 min-h-16">
+        <div
+          key={timeSlot}
+          className="grid grid-cols-8 border-b last:border-b-0 min-h-16"
+          style={{ borderColor: "var(--grid-border)" }}
+        >
           <div
-            className="border-r border-border p-3 font-medium text-sm"
-            style={{ backgroundColor: "#030712" }}
+            className="border-r p-2 md:p-3 font-medium text-xs md:text-sm whitespace-nowrap"
+            style={{
+              backgroundColor: "var(--grid-time-bg)",
+              borderColor: "var(--grid-border)",
+              color: "var(--grid-text)"
+            }}
           >
             {timeSlot}
           </div>
@@ -141,10 +127,14 @@ const getCourseHeightRem = (meetingTime: any) => {
             const firstCourseData = cellCourses.find((data) => isFirstSlotOfCourse(data.meetingTime, timeSlot))
 
             return (
-              <div key={`${day}-${timeSlot}`} className="border-r border-border last:border-r-0 relative">
+              <div
+                key={`${day}-${timeSlot}`}
+                className="border-r last:border-r-0 relative"
+                style={{ borderColor: "var(--grid-border)" }}
+              >
                 {firstCourseData && (
                   <div
-                    className="absolute inset-0 m-1 p-2 border-l-4 rounded-md cursor-pointer hover:opacity-80 transition-opacity text-gray-900"
+                    className="absolute inset-0 m-1 p-2 border-l-4 rounded-md cursor-pointer hover:opacity-80 transition-opacity"
                     style={{
                       backgroundColor: firstCourseData.course.color,
                       height: `${getCourseHeightRem(firstCourseData.meetingTime)}rem`,
@@ -153,11 +143,11 @@ const getCourseHeightRem = (meetingTime: any) => {
                     }}
                     onClick={() => onEditCourse(firstCourseData.course)}
                   >
-                    <div className="font-bold text-sm">
+                    <div className="font-bold text-sm" style={{ color: "var(--grid-text)" }}>
                       {firstCourseData.course.course_title}
                       {firstCourseData.course.course_type && ` ${firstCourseData.course.course_type}`}
                     </div>
-                    <div className="text-xs mt-1">
+                    <div className="text-xs mt-1" style={{ color: "var(--grid-muted)" }}>
                       {formatTime(firstCourseData.meetingTime.start_time)}-
                       {formatTime(firstCourseData.meetingTime.end_time)}
                     </div>

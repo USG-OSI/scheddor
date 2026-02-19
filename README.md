@@ -1,30 +1,137 @@
-# College schedule planner
+# Scheddor - College Schedule Planner
 
-*Automatically synced with your [v0.app](https://v0.app) deployments*
+A modern, feature-rich schedule planner for managing courses and events with a beautiful weekly calendar view.
 
-[![Deployed on Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?style=for-the-badge&logo=vercel)](https://vercel.com/benefiqalsquere15-2256s-projects/v0-college-schedule-planner)
-[![Built with v0](https://img.shields.io/badge/Built%20with-v0.app-black?style=for-the-badge)](https://v0.app/chat/fc7xsO8yXjK)
+## Features
 
-## Overview
+- 📅 Weekly calendar grid view
+- ➕ Add/Edit/Delete courses and events
+- 🎨 Customizable colors and themes
+- 📤 Export schedule as PNG image
+- 💾 Multiple schedule management
+- ⚙️ Customizable settings (time range, intervals, week start)
+- 📱 Responsive design
 
-This repository will stay in sync with your deployed chats on [v0.app](https://v0.app).
-Any changes you make to your deployed app will be automatically pushed to this repository from [v0.app](https://v0.app).
+## Tech Stack
 
-## Deployment
+- **Framework**: Next.js 16.0.10
+- **UI**: React 19, Tailwind CSS, Radix UI
+- **Package Manager**: pnpm 10.26.0
+- **Language**: TypeScript
 
-Your project is live at:
+## Prerequisites
 
-**[https://vercel.com/benefiqalsquere15-2256s-projects/v0-college-schedule-planner](https://vercel.com/benefiqalsquere15-2256s-projects/v0-college-schedule-planner)**
+- Node.js 20+ (LTS recommended)
+- pnpm 10.0.0+
 
-## Build your app
+## Local Development
 
-Continue building your app on:
+1. **Install dependencies:**
+   ```bash
+   pnpm install
+   ```
 
-**[https://v0.app/chat/fc7xsO8yXjK](https://v0.app/chat/fc7xsO8yXjK)**
+2. **Run development server:**
+   ```bash
+   pnpm dev
+   ```
 
-## How It Works
+3. **Build for production:**
+   ```bash
+   pnpm build
+   ```
 
-1. Create and modify your project using [v0.app](https://v0.app)
-2. Deploy your chats from the v0 interface
-3. Changes are automatically pushed to this repository
-4. Vercel deploys the latest version from this repository
+4. **Start production server:**
+   ```bash
+   pnpm start
+   ```
+
+5. **Verify deployment readiness:**
+   ```bash
+   pnpm run deploy:check
+   ```
+
+## Deploy to Netlify
+
+### Quick Deploy
+
+1. Connect your GitHub repository to Netlify
+2. Netlify will auto-detect settings from `netlify.toml`
+3. Deploy!
+
+### Manual Configuration
+
+If you need to configure manually in Netlify dashboard:
+
+**Build Settings:**
+- **Build command**: `pnpm run build`
+- **Publish directory**: `.next`
+- **Node version**: `20` (or use `.nvmrc`)
+
+**Environment Variables:**
+- No environment variables required for basic functionality
+- All data is stored in browser localStorage
+
+**Package Manager:**
+- Netlify will auto-detect pnpm from `packageManager` field in `package.json`
+
+### Netlify Configuration Details
+
+The project includes `netlify.toml` with:
+- Next.js plugin (`@netlify/plugin-nextjs`)
+- Node.js 20
+- pnpm 10.26.0
+- Build command: `pnpm run build`
+- Publish directory: `.next`
+
+### Troubleshooting
+
+**Lockfile Issues:**
+If you see `ERR_PNPM_OUTDATED_LOCKFILE`:
+1. Ensure `pnpm-lock.yaml` is committed to git
+2. Run `pnpm install` locally to regenerate lockfile
+3. Commit the updated `pnpm-lock.yaml`
+4. Push and redeploy
+
+**Build Failures:**
+- Ensure Node.js 20+ is used (check `.nvmrc`)
+- Verify `pnpm-lock.yaml` matches `package.json`
+- Run `pnpm run deploy:check` locally before deploying
+
+**Missing Dependencies:**
+If dependencies are missing in lockfile:
+```bash
+# Remove lockfile and regenerate
+rm pnpm-lock.yaml
+pnpm install
+git add pnpm-lock.yaml
+git commit -m "Update pnpm lockfile"
+```
+
+## Project Structure
+
+```
+├── app/                 # Next.js app directory
+├── components/          # React components
+│   ├── ui/             # UI primitives (shadcn/ui)
+│   └── ...
+├── lib/                 # Utilities and storage
+│   ├── storage/        # localStorage management
+│   └── ...
+├── hooks/              # React hooks
+├── public/             # Static assets
+└── styles/             # Global styles
+```
+
+## Package Manager
+
+This project uses **pnpm** as the package manager. The `package-lock.json` file is ignored in favor of `pnpm-lock.yaml`.
+
+**Important:** Always use `pnpm` commands, not `npm`:
+- ✅ `pnpm install`
+- ✅ `pnpm add <package>`
+- ❌ `npm install` (will create conflicting lockfile)
+
+## License
+
+Private project

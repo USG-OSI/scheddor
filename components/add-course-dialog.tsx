@@ -280,22 +280,24 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto p-0 gap-0 bg-white">
-        <DialogHeader className="bg-[#5B6B7C] text-white p-4 rounded-t-lg flex flex-row items-center justify-between space-y-0 sticky top-0 z-10">
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto p-0 gap-0 bg-[var(--modal-bg)] border-[var(--modal-border)]">
+        <DialogHeader className="bg-[var(--modal-surface)] text-[var(--modal-text)] p-4 rounded-t-lg flex flex-row items-center justify-between space-y-0 sticky top-0 z-10 border-b border-[var(--modal-border)]">
           <DialogTitle className="text-xl font-semibold">Add Item</DialogTitle>
-          <button onClick={() => onOpenChange(false)} className="text-white hover:text-gray-200 transition-colors">
+          <button onClick={() => onOpenChange(false)} className="text-[var(--modal-text)] hover:text-[var(--modal-muted)] transition-colors">
             <X className="h-5 w-5" />
           </button>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4 bg-[var(--modal-bg)]">
           {/* Tabs */}
           <div className="grid grid-cols-2 gap-0 mb-4">
             <button
               type="button"
               onClick={() => setActiveTab("course")}
               className={`py-3 text-center font-medium transition-colors rounded-l ${
-                activeTab === "course" ? "bg-[#4A7C7E] text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                activeTab === "course" 
+                  ? "bg-[var(--modal-accent)] text-white" 
+                  : "bg-[var(--modal-surface2)] text-[var(--modal-muted)] hover:bg-[var(--modal-surface)]"
               }`}
             >
               Course
@@ -304,7 +306,9 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
               type="button"
               onClick={() => setActiveTab("event")}
               className={`py-3 text-center font-medium transition-colors rounded-r ${
-                activeTab === "event" ? "bg-[#4A7C7E] text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                activeTab === "event" 
+                  ? "bg-[var(--modal-accent)] text-white" 
+                  : "bg-[var(--modal-surface2)] text-[var(--modal-muted)] hover:bg-[var(--modal-surface)]"
               }`}
             >
               Event
@@ -314,7 +318,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
           {/* Course Title */}
           <div className="space-y-1">
             <div className="flex items-center gap-3">
-              <Label className="text-base font-semibold text-gray-900 min-w-[100px]">
+              <Label className="text-base font-semibold text-[var(--modal-text)] min-w-[100px]">
                 {activeTab === "course" ? "Course Title" : "Event Title"}
               </Label>
               <Input
@@ -324,7 +328,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
                   if (errors.courseTitle) setErrors({ ...errors, courseTitle: "" })
                 }}
                 placeholder="required"
-                className={`flex-1 ${errors.courseTitle ? "border-red-500" : ""}`}
+                className={`flex-1 bg-[var(--modal-surface)] border-[var(--modal-border)] text-[var(--modal-text)] ${errors.courseTitle ? "border-red-500" : ""}`}
                 required
               />
             </div>
@@ -334,10 +338,10 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
           {/* Color Picker with Presets */}
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <Label className="text-base font-semibold text-gray-900 min-w-[100px]">Color</Label>
+              <Label className="text-base font-semibold text-[var(--modal-text)] min-w-[100px]">Color</Label>
               <div className="flex items-center gap-2 flex-1">
                 <div
-                  className="w-10 h-10 rounded border-2 border-gray-300 cursor-pointer hover:border-gray-400 transition-colors shadow-sm"
+                  className="w-10 h-10 rounded border-2 border-[var(--modal-border)] cursor-pointer hover:border-[var(--modal-accent)] transition-colors shadow-sm"
                   style={{ backgroundColor: color }}
                   onClick={() => document.getElementById("color-input")?.click()}
                 />
@@ -346,7 +350,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
                   type="text"
                   value={color}
                   onChange={(e) => setColor(e.target.value)}
-                  className="w-32"
+                  className="w-32 bg-[var(--modal-surface)] border-[var(--modal-border)] text-[var(--modal-text)]"
                   placeholder="#CC99CC"
                 />
               </div>
@@ -357,7 +361,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
                   key={preset.value}
                   type="button"
                   onClick={() => setColor(preset.value)}
-                  className="w-8 h-8 rounded border-2 hover:border-gray-400 transition-colors shadow-sm"
+                  className="w-8 h-8 rounded border-2 border-[var(--modal-border)] hover:border-[var(--modal-accent)] transition-colors shadow-sm"
                   style={{ backgroundColor: preset.value }}
                   title={preset.name}
                 />
@@ -383,15 +387,15 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
               </div>
 
               {/* Days Checkboxes */}
-              <div className="bg-gray-50 p-3 rounded space-y-2">
+              <div className="bg-[var(--modal-surface2)] p-3 rounded space-y-2">
                 <div className="grid grid-cols-7 gap-2">
                   {DAYS.map((day) => (
                     <div key={day.value} className="flex flex-col items-center gap-1">
-                      <Label className="text-xs text-gray-900 font-semibold">{day.label}</Label>
+                      <Label className="text-xs text-[var(--modal-text)] font-semibold">{day.label}</Label>
                       <Checkbox
                         checked={meetingTime.days.includes(day.value)}
                         onCheckedChange={() => toggleDay(meetingTime.id, day.value)}
-                        className="data-[state=checked]:bg-[#4A7C7E] data-[state=checked]:border-[#4A7C7E]"
+                        className="data-[state=checked]:bg-[var(--modal-accent)] data-[state=checked]:border-[var(--modal-accent)]"
                       />
                     </div>
                   ))}
@@ -404,21 +408,21 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
                   <button
                     type="button"
                     onClick={() => setTimePreset(meetingTime.id, "morning")}
-                    className="text-xs bg-[#4A7C7E] text-white px-2 py-1 rounded hover:bg-[#3a6c6e] transition-colors"
+                    className="text-xs bg-[var(--modal-accent)] text-white px-2 py-1 rounded hover:bg-[var(--modal-accent-hover)] transition-colors"
                   >
                     Morning (9-10:30 AM)
                   </button>
                   <button
                     type="button"
                     onClick={() => setTimePreset(meetingTime.id, "afternoon")}
-                    className="text-xs bg-[#4A7C7E] text-white px-2 py-1 rounded hover:bg-[#3a6c6e] transition-colors"
+                    className="text-xs bg-[var(--modal-accent)] text-white px-2 py-1 rounded hover:bg-[var(--modal-accent-hover)] transition-colors"
                   >
                     Afternoon (1-2:30 PM)
                   </button>
                   <button
                     type="button"
                     onClick={() => setTimePreset(meetingTime.id, "evening")}
-                    className="text-xs bg-[#4A7C7E] text-white px-2 py-1 rounded hover:bg-[#3a6c6e] transition-colors"
+                    className="text-xs bg-[var(--modal-accent)] text-white px-2 py-1 rounded hover:bg-[var(--modal-accent-hover)] transition-colors"
                   >
                     Evening (6-7:30 PM)
                   </button>
@@ -426,7 +430,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
 
                 {/* Start Time */}
                 <div className="flex items-center gap-2 mt-3">
-                  <Label className="text-sm text-gray-900 font-semibold min-w-[80px]">Start Time</Label>
+                  <Label className="text-sm text-[var(--modal-text)] font-semibold min-w-[80px]">Start Time</Label>
                   <Input
                     type="number"
                     min="1"
@@ -440,13 +444,13 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
                         setErrors(newErrors)
                       }
                     }}
-                    className={`w-16 text-center ${errors[`startHour${index}`] ? "border-red-500" : ""}`}
+                    className={`w-16 text-center bg-[var(--modal-surface)] border-[var(--modal-border)] text-[var(--modal-text)] ${errors[`startHour${index}`] ? "border-red-500" : ""}`}
                   />
-                  <span className="text-gray-900 font-medium">:</span>
+                  <span className="text-[var(--modal-text)] font-medium">:</span>
                   <select
                     value={meetingTime.startMinute}
                     onChange={(e) => updateMeetingTime(meetingTime.id, "startMinute", e.target.value)}
-                    className="w-16 h-9 text-center border rounded-md bg-white text-gray-900"
+                    className="w-16 h-9 text-center border rounded-md bg-[var(--modal-surface)] border-[var(--modal-border)] text-[var(--modal-text)]"
                   >
                     <option value="00">00</option>
                     <option value="15">15</option>
@@ -459,8 +463,8 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
                       onClick={() => updateMeetingTime(meetingTime.id, "startPeriod", "AM")}
                       className={`px-3 py-1 text-sm font-medium transition-colors ${
                         meetingTime.startPeriod === "AM"
-                          ? "bg-[#4A7C7E] text-white"
-                          : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                          ? "bg-[var(--modal-accent)] text-white"
+                          : "bg-[var(--modal-surface2)] text-[var(--modal-muted)] hover:bg-[var(--modal-surface)]"
                       }`}
                     >
                       AM
@@ -470,8 +474,8 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
                       onClick={() => updateMeetingTime(meetingTime.id, "startPeriod", "PM")}
                       className={`px-3 py-1 text-sm font-medium transition-colors ${
                         meetingTime.startPeriod === "PM"
-                          ? "bg-[#4A7C7E] text-white"
-                          : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                          ? "bg-[var(--modal-accent)] text-white"
+                          : "bg-[var(--modal-surface2)] text-[var(--modal-muted)] hover:bg-[var(--modal-surface)]"
                       }`}
                     >
                       PM
@@ -481,7 +485,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
 
                 {/* End Time */}
                 <div className="flex items-center gap-2 mt-2">
-                  <Label className="text-sm text-gray-900 font-semibold min-w-[80px]">End Time</Label>
+                  <Label className="text-sm text-[var(--modal-text)] font-semibold min-w-[80px]">End Time</Label>
                   <Input
                     type="number"
                     min="1"
@@ -495,13 +499,13 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
                         setErrors(newErrors)
                       }
                     }}
-                    className={`w-16 text-center ${errors[`endHour${index}`] ? "border-red-500" : ""}`}
+                    className={`w-16 text-center bg-[var(--modal-surface)] border-[var(--modal-border)] text-[var(--modal-text)] ${errors[`endHour${index}`] ? "border-red-500" : ""}`}
                   />
-                  <span className="text-gray-900 font-medium">:</span>
+                  <span className="text-[var(--modal-text)] font-medium">:</span>
                   <select
                     value={meetingTime.endMinute}
                     onChange={(e) => updateMeetingTime(meetingTime.id, "endMinute", e.target.value)}
-                    className="w-16 h-9 text-center border rounded-md bg-white text-gray-900"
+                    className="w-16 h-9 text-center border rounded-md bg-[var(--modal-surface)] border-[var(--modal-border)] text-[var(--modal-text)]"
                   >
                     <option value="00">00</option>
                     <option value="15">15</option>
@@ -514,8 +518,8 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
                       onClick={() => updateMeetingTime(meetingTime.id, "endPeriod", "AM")}
                       className={`px-3 py-1 text-sm font-medium transition-colors ${
                         meetingTime.endPeriod === "AM"
-                          ? "bg-[#4A7C7E] text-white"
-                          : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                          ? "bg-[var(--modal-accent)] text-white"
+                          : "bg-[var(--modal-surface2)] text-[var(--modal-muted)] hover:bg-[var(--modal-surface)]"
                       }`}
                     >
                       AM
@@ -525,8 +529,8 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
                       onClick={() => updateMeetingTime(meetingTime.id, "endPeriod", "PM")}
                       className={`px-3 py-1 text-sm font-medium transition-colors ${
                         meetingTime.endPeriod === "PM"
-                          ? "bg-[#4A7C7E] text-white"
-                          : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                          ? "bg-[var(--modal-accent)] text-white"
+                          : "bg-[var(--modal-surface2)] text-[var(--modal-muted)] hover:bg-[var(--modal-surface)]"
                       }`}
                     >
                       PM
@@ -543,7 +547,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
             type="button"
             onClick={addMeetingTime}
             variant="outline"
-            className="w-full border-[#4A7C7E] text-[#4A7C7E] hover:bg-[#4A7C7E] hover:text-white bg-transparent gap-2"
+            className="w-full border-[var(--modal-accent)] text-[var(--modal-accent)] hover:bg-[var(--modal-accent)] hover:text-white bg-transparent gap-2"
           >
             <Plus className="h-4 w-4" />
             Add Another Meeting Time
@@ -551,36 +555,36 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
 
           {/* Optional Fields */}
           <div className="flex items-center gap-3">
-            <Label className="text-base font-semibold text-gray-900 min-w-[100px]">
+            <Label className="text-base font-semibold text-[var(--modal-text)] min-w-[100px]">
               {activeTab === "course" ? "Course Type" : "Event Type"}
             </Label>
             <Input
               value={courseType}
               onChange={(e) => setCourseType(e.target.value)}
               placeholder="optional (ex. Lab)"
-              className="flex-1"
+              className="flex-1 bg-[var(--modal-surface)] border-[var(--modal-border)] text-[var(--modal-text)]"
             />
           </div>
 
           <div className="flex items-center gap-3">
-            <Label className="text-base font-semibold text-gray-900 min-w-[100px]">
+            <Label className="text-base font-semibold text-[var(--modal-text)] min-w-[100px]">
               {activeTab === "course" ? "Instructor" : "Organizer"}
             </Label>
             <Input
               value={instructor}
               onChange={(e) => setInstructor(e.target.value)}
               placeholder="optional"
-              className="flex-1"
+              className="flex-1 bg-[var(--modal-surface)] border-[var(--modal-border)] text-[var(--modal-text)]"
             />
           </div>
 
           <div className="flex items-center gap-3">
-            <Label className="text-base font-semibold text-gray-900 min-w-[100px]">Location</Label>
+            <Label className="text-base font-semibold text-[var(--modal-text)] min-w-[100px]">Location</Label>
             <Input
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="optional"
-              className="flex-1"
+              className="flex-1 bg-[var(--modal-surface)] border-[var(--modal-border)] text-[var(--modal-text)]"
             />
           </div>
 
@@ -588,7 +592,7 @@ export function AddCourseDialog({ open, onOpenChange, onSuccess }: AddCourseDial
           <Button
             type="submit"
             disabled={isSubmitting}
-            className="w-full bg-[#5B6B7C] hover:bg-[#4A5A6B] text-white py-6 text-base font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full bg-[var(--modal-accent)] hover:bg-[var(--modal-accent-hover)] text-white py-6 text-base font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSubmitting ? "Adding..." : `Add ${activeTab === "course" ? "Course" : "Event"}`}
           </Button>

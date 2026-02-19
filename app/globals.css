@@ -39,6 +39,8 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
+/* Theme tokens */
+:root[data-theme="dark"],
 .dark {
   --background: oklch(0.12 0.01 264);
   --foreground: oklch(0.95 0.01 264);
@@ -72,6 +74,78 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(0.269 0 0);
   --sidebar-ring: oklch(0.439 0 0);
+  
+  /* Custom theme tokens for modals */
+  --modal-bg: oklch(0.15 0.015 264);
+  --modal-surface: oklch(0.18 0.02 264);
+  --modal-surface2: oklch(0.22 0.025 264);
+  --modal-border: oklch(0.25 0.02 264);
+  --modal-text: oklch(0.95 0.01 264);
+  --modal-muted: oklch(0.65 0.03 264);
+  --modal-accent: #4A7C7E;
+  --modal-accent-hover: #5a8c8e;
+  
+  /* Grid theme tokens - Dark mode */
+  --grid-bg: #050912;
+  --grid-surface: #060B14;
+  --grid-surface2: #0B1220;
+  --grid-header-bg: #050a18;
+  --grid-time-bg: #030712;
+  --grid-text: #E5E7EB;
+  --grid-muted: #9CA3AF;
+  --grid-border: #1E293B;
+  --grid-accent: #2FA4A9;
+}
+
+:root[data-theme="light"] {
+  --background: #F5F7FA;
+  --foreground: #1F2937;
+  --card: #FFFFFF;
+  --card-foreground: #1F2937;
+  --popover: #FFFFFF;
+  --popover-foreground: #1F2937;
+  --primary: oklch(0.45 0.15 264);
+  --primary-foreground: oklch(0.98 0 0);
+  --secondary: #EEF1F5;
+  --secondary-foreground: #1F2937;
+  --muted: #EEF1F5;
+  --muted-foreground: #6B7280;
+  --accent: #2FA4A9;
+  --accent-foreground: oklch(0.98 0 0);
+  --destructive: oklch(0.55 0.25 25);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: #D9DEE6;
+  --input: #D9DEE6;
+  --ring: oklch(0.45 0.15 264);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+  
+  /* Custom theme tokens for modals */
+  --modal-bg: #FFFFFF;
+  --modal-surface: #FFFFFF;
+  --modal-surface2: #EEF1F5;
+  --modal-border: #D9DEE6;
+  --modal-text: #1F2937;
+  --modal-muted: #6B7280;
+  --modal-accent: #2FA4A9;
+  --modal-accent-hover: #238A8E;
+  
+  /* Grid theme tokens - Light mode */
+  --grid-bg: #FAFBFC;
+  --grid-surface: #FFFFFF;
+  --grid-surface2: #EEF1F5;
+  --grid-header-bg: #EEF1F5;
+  --grid-time-bg: #F5F7FA;
+  --grid-text: #1F2937;
+  --grid-muted: #6B7280;
+  --grid-border: #D9DEE6;
+  --grid-accent: #2FA4A9;
 }
 
 @theme inline {
@@ -120,6 +194,15 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+
+  /* Hide any dev indicators or analytics badges */
+  [data-vercel-analytics],
+  [class*="vercel"],
+  [id*="vercel"],
+  [class*="next"],
+  [id*="next"] {
+    display: none !important;
   }
 
   /* Print styles for better printing output */

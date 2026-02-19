@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Scheddor Importer",
+  "version": "0.1.0",
+  "description": "Import course schedules from MyADA Browse Classes to Scheddor",
+  
+  "permissions": [
+    "activeTab"
+  ],
+  
+  "host_permissions": [
+    "*://*/*"
+  ],
+  
+  "content_scripts": [
+    {
+      "matches": ["*://*/*"],
+      "js": ["config.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  
+  "action": {
+    "default_title": "Scheddor Importer"
+  }
+}
+

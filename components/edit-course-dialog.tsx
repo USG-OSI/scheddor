@@ -278,23 +278,23 @@ export function EditCourseDialog({ open, onOpenChange, onSuccess, course }: Edit
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-0 gap-0 bg-white">
-        <DialogHeader className="bg-[#5B6B7C] text-white p-4 rounded-t-lg flex flex-row items-center justify-between space-y-0 sticky top-0 z-10">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-0 gap-0 bg-[var(--modal-bg)] border-[var(--modal-border)]">
+        <DialogHeader className="bg-[var(--modal-surface)] text-[var(--modal-text)] p-4 rounded-t-lg flex flex-row items-center justify-between space-y-0 sticky top-0 z-10 border-b border-[var(--modal-border)]">
           <DialogTitle className="text-xl font-semibold">Edit Item</DialogTitle>
-          <button onClick={() => onOpenChange(false)} className="text-white hover:text-gray-200 transition-colors">
+          <button onClick={() => onOpenChange(false)} className="text-[var(--modal-text)] hover:text-[var(--modal-muted)] transition-colors">
             <X className="h-5 w-5" />
           </button>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="grid gap-4 py-4 px-6">
+          <div className="grid gap-4 py-4 px-6 bg-[var(--modal-bg)]">
             <div className="space-y-1">
-              <Label htmlFor="course_title">Course Title *</Label>
+              <Label htmlFor="course_title" className="text-[var(--modal-text)]">Course Title *</Label>
               <Input
                 id="course_title"
                 value={formData.course_title}
                 onChange={(e) => setFormData({ ...formData, course_title: e.target.value })}
                 placeholder="Introduction to Computer Science"
-                className={errors.courseTitle ? "border-red-500" : ""}
+                className={`bg-[var(--modal-surface)] border-[var(--modal-border)] text-[var(--modal-text)] ${errors.courseTitle ? "border-red-500" : ""}`}
                 required
               />
               {errors.courseTitle && <p className="text-red-500 text-xs">{errors.courseTitle}</p>}
@@ -302,40 +302,43 @@ export function EditCourseDialog({ open, onOpenChange, onSuccess, course }: Edit
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="instructor">Instructor</Label>
+                <Label htmlFor="instructor" className="text-[var(--modal-text)]">Instructor</Label>
                 <Input
                   id="instructor"
                   value={formData.instructor}
                   onChange={(e) => setFormData({ ...formData, instructor: e.target.value })}
                   placeholder="Dr. Smith (optional)"
+                  className="bg-[var(--modal-surface)] border-[var(--modal-border)] text-[var(--modal-text)]"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="location">Location</Label>
+                <Label htmlFor="location" className="text-[var(--modal-text)]">Location</Label>
                 <Input
                   id="location"
                   value={formData.location}
                   onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                   placeholder="Room 101 (optional)"
+                  className="bg-[var(--modal-surface)] border-[var(--modal-border)] text-[var(--modal-text)]"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="course_type">Course Type</Label>
+              <Label htmlFor="course_type" className="text-[var(--modal-text)]">Course Type</Label>
               <Input
                 id="course_type"
                 value={formData.course_type}
                 onChange={(e) => setFormData({ ...formData, course_type: e.target.value })}
                 placeholder="Lab, Lecture, etc. (optional)"
+                className="bg-[var(--modal-surface)] border-[var(--modal-border)] text-[var(--modal-text)]"
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="color">Color *</Label>
+              <Label htmlFor="color" className="text-[var(--modal-text)]">Color *</Label>
               <div className="flex items-center gap-3">
                 <div
-                  className="w-10 h-10 rounded border-2 border-gray-300 cursor-pointer hover:border-gray-400 transition-colors shadow-sm"
+                  className="w-10 h-10 rounded border-2 border-[var(--modal-border)] cursor-pointer hover:border-[var(--modal-accent)] transition-colors shadow-sm"
                   style={{ backgroundColor: formData.color }}
                   onClick={() => document.getElementById("color-input")?.click()}
                 />
@@ -344,7 +347,7 @@ export function EditCourseDialog({ open, onOpenChange, onSuccess, course }: Edit
                   type="text"
                   value={formData.color}
                   onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                  className="flex-1"
+                  className="flex-1 bg-[var(--modal-surface)] border-[var(--modal-border)] text-[var(--modal-text)]"
                   placeholder="#CC99CC"
                 />
               </div>
@@ -354,7 +357,7 @@ export function EditCourseDialog({ open, onOpenChange, onSuccess, course }: Edit
                     key={preset.value}
                     type="button"
                     onClick={() => setFormData({ ...formData, color: preset.value })}
-                    className="w-8 h-8 rounded border-2 hover:border-gray-400 transition-colors shadow-sm"
+                    className="w-8 h-8 rounded border-2 border-[var(--modal-border)] hover:border-[var(--modal-accent)] transition-colors shadow-sm"
                     style={{ backgroundColor: preset.value }}
                     title={preset.name}
                   />
@@ -379,15 +382,15 @@ export function EditCourseDialog({ open, onOpenChange, onSuccess, course }: Edit
                 </div>
 
                 {/* Days Checkboxes */}
-                <div className="bg-gray-50 p-3 rounded space-y-2">
+                <div className="bg-[var(--modal-surface2)] p-3 rounded space-y-2">
                   <div className="grid grid-cols-7 gap-2">
                     {DAYS.map((day) => (
                       <div key={day.value} className="flex flex-col items-center gap-1">
-                        <Label className="text-xs text-gray-900 font-semibold">{day.label}</Label>
+                        <Label className="text-xs text-[var(--modal-text)] font-semibold">{day.label}</Label>
                         <Checkbox
                           checked={meetingTime.days.includes(day.value)}
                           onCheckedChange={() => toggleDay(meetingTime.id, day.value)}
-                          className="data-[state=checked]:bg-[#4A7C7E] data-[state=checked]:border-[#4A7C7E]"
+                          className="data-[state=checked]:bg-[var(--modal-accent)] data-[state=checked]:border-[var(--modal-accent)]"
                         />
                       </div>
                     ))}
@@ -398,7 +401,7 @@ export function EditCourseDialog({ open, onOpenChange, onSuccess, course }: Edit
 
                   {/* Start Time */}
                   <div className="flex items-center gap-2 mt-3">
-                    <Label className="text-sm text-gray-900 font-semibold min-w-[80px]">Start Time</Label>
+                    <Label className="text-sm text-[var(--modal-text)] font-semibold min-w-[80px]">Start Time</Label>
                     <Input
                       type="number"
                       min="1"
@@ -412,13 +415,13 @@ export function EditCourseDialog({ open, onOpenChange, onSuccess, course }: Edit
                           setErrors(newErrors)
                         }
                       }}
-                      className={`w-16 text-center ${errors[`startHour${index}`] ? "border-red-500" : ""}`}
+                      className={`w-16 text-center bg-[var(--modal-surface)] border-[var(--modal-border)] text-[var(--modal-text)] ${errors[`startHour${index}`] ? "border-red-500" : ""}`}
                     />
-                    <span className="text-gray-900 font-medium">:</span>
+                    <span className="text-[var(--modal-text)] font-medium">:</span>
                     <select
                       value={meetingTime.startMinute}
                       onChange={(e) => updateMeetingTime(meetingTime.id, "startMinute", e.target.value)}
-                      className="w-16 h-9 text-center border rounded-md bg-white text-gray-900"
+                      className="w-16 h-9 text-center border rounded-md bg-[var(--modal-surface)] border-[var(--modal-border)] text-[var(--modal-text)]"
                     >
                       <option value="00">00</option>
                       <option value="15">15</option>
@@ -431,8 +434,8 @@ export function EditCourseDialog({ open, onOpenChange, onSuccess, course }: Edit
                         onClick={() => updateMeetingTime(meetingTime.id, "startPeriod", "AM")}
                         className={`px-3 py-1 text-sm font-medium transition-colors ${
                           meetingTime.startPeriod === "AM"
-                            ? "bg-[#4A7C7E] text-white"
-                            : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                            ? "bg-[var(--modal-accent)] text-white"
+                            : "bg-[var(--modal-surface2)] text-[var(--modal-muted)] hover:bg-[var(--modal-surface)]"
                         }`}
                       >
                         AM
@@ -442,8 +445,8 @@ export function EditCourseDialog({ open, onOpenChange, onSuccess, course }: Edit
                         onClick={() => updateMeetingTime(meetingTime.id, "startPeriod", "PM")}
                         className={`px-3 py-1 text-sm font-medium transition-colors ${
                           meetingTime.startPeriod === "PM"
-                            ? "bg-[#4A7C7E] text-white"
-                            : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                            ? "bg-[var(--modal-accent)] text-white"
+                            : "bg-[var(--modal-surface2)] text-[var(--modal-muted)] hover:bg-[var(--modal-surface)]"
                         }`}
                       >
                         PM
@@ -453,7 +456,7 @@ export function EditCourseDialog({ open, onOpenChange, onSuccess, course }: Edit
 
                   {/* End Time */}
                   <div className="flex items-center gap-2 mt-2">
-                    <Label className="text-sm text-gray-900 font-semibold min-w-[80px]">End Time</Label>
+                    <Label className="text-sm text-[var(--modal-text)] font-semibold min-w-[80px]">End Time</Label>
                     <Input
                       type="number"
                       min="1"
@@ -467,13 +470,13 @@ export function EditCourseDialog({ open, onOpenChange, onSuccess, course }: Edit
                           setErrors(newErrors)
                         }
                       }}
-                      className={`w-16 text-center ${errors[`endHour${index}`] ? "border-red-500" : ""}`}
+                      className={`w-16 text-center bg-[var(--modal-surface)] border-[var(--modal-border)] text-[var(--modal-text)] ${errors[`endHour${index}`] ? "border-red-500" : ""}`}
                     />
-                    <span className="text-gray-900 font-medium">:</span>
+                    <span className="text-[var(--modal-text)] font-medium">:</span>
                     <select
                       value={meetingTime.endMinute}
                       onChange={(e) => updateMeetingTime(meetingTime.id, "endMinute", e.target.value)}
-                      className="w-16 h-9 text-center border rounded-md bg-white text-gray-900"
+                      className="w-16 h-9 text-center border rounded-md bg-[var(--modal-surface)] border-[var(--modal-border)] text-[var(--modal-text)]"
                     >
                       <option value="00">00</option>
                       <option value="15">15</option>
@@ -486,8 +489,8 @@ export function EditCourseDialog({ open, onOpenChange, onSuccess, course }: Edit
                         onClick={() => updateMeetingTime(meetingTime.id, "endPeriod", "AM")}
                         className={`px-3 py-1 text-sm font-medium transition-colors ${
                           meetingTime.endPeriod === "AM"
-                            ? "bg-[#4A7C7E] text-white"
-                            : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                            ? "bg-[var(--modal-accent)] text-white"
+                            : "bg-[var(--modal-surface2)] text-[var(--modal-muted)] hover:bg-[var(--modal-surface)]"
                         }`}
                       >
                         AM
@@ -497,8 +500,8 @@ export function EditCourseDialog({ open, onOpenChange, onSuccess, course }: Edit
                         onClick={() => updateMeetingTime(meetingTime.id, "endPeriod", "PM")}
                         className={`px-3 py-1 text-sm font-medium transition-colors ${
                           meetingTime.endPeriod === "PM"
-                            ? "bg-[#4A7C7E] text-white"
-                            : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                            ? "bg-[var(--modal-accent)] text-white"
+                            : "bg-[var(--modal-surface2)] text-[var(--modal-muted)] hover:bg-[var(--modal-surface)]"
                         }`}
                       >
                         PM
@@ -514,17 +517,26 @@ export function EditCourseDialog({ open, onOpenChange, onSuccess, course }: Edit
               type="button"
               onClick={addMeetingTime}
               variant="outline"
-              className="w-full border-[#4A7C7E] text-[#4A7C7E] hover:bg-[#4A7C7E] hover:text-white bg-transparent gap-2"
+              className="w-full border-[var(--modal-accent)] text-[var(--modal-accent)] hover:bg-[var(--modal-accent)] hover:text-white bg-transparent gap-2"
             >
               <Plus className="h-4 w-4" />
               Add Another Meeting Time
             </Button>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <DialogFooter className="bg-[var(--modal-bg)] border-t border-[var(--modal-border)] px-6 py-4">
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={() => onOpenChange(false)}
+              className="border-[var(--modal-border)] text-[var(--modal-text)] hover:bg-[var(--modal-surface)]"
+            >
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading}>
+            <Button 
+              type="submit" 
+              disabled={isLoading}
+              className="bg-[var(--modal-accent)] hover:bg-[var(--modal-accent-hover)] text-white"
+            >
               {isLoading ? "Updating..." : "Update Course"}
             </Button>
           </DialogFooter>
